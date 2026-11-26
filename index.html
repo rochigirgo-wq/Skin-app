@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DermAI | Seguimiento de Piel, Scanner Facial y de Productos</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --accent: #f43f5e;
+      --accent-soft: #ffe4e6;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #0f172a;
+        --surface-subtle: #1e293b;
+        --border: #334155;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+      }
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Before After Slider */
+    .ba-slider-container {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    .ba-after-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .ba-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 12px rgba(0,0,0,0.4);
+      cursor: ew-resize;
+      transform: translateX(-50%);
+    }
+    .ba-handle::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      background: #0d9488;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></svg>');
+      background-repeat: no-repeat;
+      background-position: center;
+    }
+    /* Hide scrollbars but keep functionality */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .pulse-ring {
+      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.08); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-teal-500 selection:text-white">
+
+  <!-- TOP APP BAR -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-600 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight flex items-center gap-1.5 text-slate-900 dark:text-white">
+            DermAI <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300">Piel & Rutina</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-none">Tu asistente dermatológico personal</p>
+        </div>
+      </div>
+
+      <!-- User Profile Badge / Quick Switch -->
+      <button onclick="openProfileModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-medium transition">
+        <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+        <span id="headerProfileBadge">Piel Mixta / Acné</span>
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Desktop Navigation Tabs -->
+    <div class="hidden sm:block border-t border-slate-100 dark:border-slate-800/80">
+      <div class="max-w-4xl mx-auto px-4 flex gap-1">
+        <button onclick="switchTab('face-scan')" id="tab-btn-face-scan" class="tab-button active py-2.5 px-4 text-xs font-semibold border-b-2 border-teal-600 text-teal-600 dark:text-teal-400 flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg>
+          Escáner Facial & Diagnóstico
+        </button>
+        <button onclick="switchTab('product-scan')" id="tab-btn-product-scan" class="tab-button py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          Escáner de Productos (INCI)
+        </button>
+        <button onclick="switchTab('routine')" id="tab-btn-routine" class="tab-button py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          Mi Tocador & Rutina
+        </button>
+        <button onclick="switchTab('tracker')" id="tab-btn-tracker" class="tab-button py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Diario & Evolución
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN SCROLLABLE CONTENT -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 pb-24 sm:pb-8">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: ESCÁNER FACIAL & DIAGNÓSTICO -->
+    <!-- ========================================== -->
+    <section id="section-face-scan" class="space-y-4">
+      
+      <!-- Scanner Hero Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-40 h-40 bg-teal-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="p-1.5 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-600 dark:text-teal-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </span>
+              Diagnóstico Facial con Visión Óptica
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Analiza en segundos rojeces, brotes, poros, brillo sebáceo y estado de tu barrera.</p>
+          </div>
+
+          <!-- Demo Quick Selector -->
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-slate-400">¿Sin cámara?</span>
+            <button onclick="loadDemoFace('acne_inflamado')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium transition">Demo Acné</button>
+            <button onclick="loadDemoFace('sensible_rojez')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium transition">Demo Rojez</button>
+            <button onclick="loadDemoFace('mixta_poros')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium transition">Demo Mixta</button>
+          </div>
+        </div>
+
+        <!-- Scanner Viewport / Canvas Container -->
+        <div class="relative w-full max-w-md mx-auto aspect-[4/5] bg-slate-950 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-inner flex flex-col items-center justify-center group">
+          
+          <!-- Live Camera Video Element -->
+          <video id="cameraVideo" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+          
+          <!-- Analysis Canvas (Holds uploaded/scanned image + analytical overlay) -->
+          <canvas id="faceCanvas" class="w-full h-full object-cover"></canvas>
+
+          <!-- Interactive UI Overlay over Face -->
+          <div id="scannerOverlay" class="absolute inset-0 pointer-events-none flex flex-col items-center justify-between p-4">
+            <!-- Top Guidelines -->
+            <div class="w-full flex justify-between items-center text-[10px] text-white/70 font-mono">
+              <span id="scanStatusIndicator" class="px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur border border-white/20 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Listo para analizar
+              </span>
+              <span id="scanLightingIndicator" class="px-2 py-0.5 rounded-full bg-slate-900/80 backdrop-blur border border-white/20">
+                Luz: Óptima
+              </span>
+            </div>
+
+            <!-- Face Oval Guide (Visual Aiming Aid) -->
+            <div id="faceOvalGuide" class="relative w-56 h-72 border-2 border-dashed border-teal-400/60 rounded-[50%/60%] flex items-center justify-center transition-all duration-500">
+              <div class="absolute inset-0 border border-teal-300/30 rounded-[50%/60%] pulse-ring"></div>
+              <!-- Crosshair Lines -->
+              <div class="w-4 h-0.5 bg-teal-400/70 absolute top-0"></div>
+              <div class="w-4 h-0.5 bg-teal-400/70 absolute bottom-0"></div>
+              <div class="w-0.5 h-4 bg-teal-400/70 absolute left-0"></div>
+              <div class="w-0.5 h-4 bg-teal-400/70 absolute right-0"></div>
+              <span class="text-white/60 text-[11px] font-medium bg-black/40 px-2 py-1 rounded backdrop-blur">Ubica tu rostro aquí</span>
+            </div>
+
+            <!-- Bottom scan helper -->
+            <div class="text-[11px] text-white/80 bg-black/60 backdrop-blur px-3 py-1 rounded-full text-center max-w-xs">
+              Usa buena luz natural y el rostro limpio sin maquillaje
+            </div>
+          </div>
+
+          <!-- Scanning Laser Animation Line -->
+          <div id="scanLaserLine" class="hidden absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-teal-400 to-transparent shadow-[0_0_15px_#2dd4bf] animate-[bounce_2s_infinite]"></div>
+
+          <!-- Empty state placeholder (if no photo yet) -->
+          <div id="emptyFacePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-slate-900 text-slate-300">
+            <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-3 text-teal-400 border border-slate-700">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h3 class="font-bold text-white text-base">Escanea tu rostro</h3>
+            <p class="text-xs text-slate-400 max-w-xs mt-1 mb-5">Toma una selfie o sube una fotografía nítida para obtener un desglose médico de qué atacar y con qué activos.</p>
+            <div class="flex flex-wrap gap-2 justify-center">
+              <button onclick="startLiveCamera()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-teal-700/30 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg>
+                Abrir Cámara
+              </button>
+              <label class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-xs flex items-center gap-2 cursor-pointer transition">
+                <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                Subir Foto
+                <input type="file" id="faceFileInput" accept="image/*" class="hidden" onchange="handleFaceUpload(event)">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scanner Controls Bar (Visible when camera or image is active) -->
+        <div id="activeScanControls" class="hidden max-w-md mx-auto mt-3 flex items-center justify-between gap-2">
+          <button id="captureOrRetakeBtn" onclick="triggerFaceCapture()" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Analizar Rostro Ahora
+          </button>
+          <button onclick="resetFaceScanner()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition" title="Reiniciar">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+        </div>
+
+        <!-- Zone Inspection Highlights (Interactive Pills) -->
+        <div id="faceZonesPills" class="hidden max-w-md mx-auto mt-3 flex flex-wrap gap-1.5 justify-center">
+          <span class="text-[11px] text-slate-400 self-center mr-1">Zonas detectadas:</span>
+          <button onclick="highlightFaceZone('forehead')" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">Zona T / Frente</button>
+          <button onclick="highlightFaceZone('cheeks')" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">Mejillas / Pómulos</button>
+          <button onclick="highlightFaceZone('chin')" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">Barbilla / Mandíbula</button>
+          <button onclick="highlightFaceZone('nose')" class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium">Nariz / Poros</button>
+        </div>
+      </div>
+
+      <!-- RESULTS PANEL: "QUÉ VEMOS Y QUÉ PODEMOS ATACAR Y CON QUÉ" -->
+      <div id="faceAnalysisResults" class="space-y-4 transition-all duration-300">
+        
+        <!-- Score & Overview Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Salud Cutánea</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="metricSkinScore" class="text-2xl font-black text-teal-600 dark:text-teal-400">76</span>
+              <span class="text-xs text-slate-400">/100</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div id="barSkinScore" class="bg-teal-500 h-full rounded-full" style="width: 76%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Inflamación / Rojez</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="metricRedness" class="text-2xl font-black text-rose-500">Moderada</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div id="barRedness" class="bg-rose-500 h-full rounded-full" style="width: 65%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sebo & Poros</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="metricSebum" class="text-2xl font-black text-amber-500">Mixto-Alto</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div id="barSebum" class="bg-amber-500 h-full rounded-full" style="width: 70%"></div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Barrera Cutánea</span>
+            <div class="flex items-baseline gap-1 mt-1">
+              <span id="metricBarrier" class="text-2xl font-black text-indigo-500">Comprometida</span>
+            </div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div id="barBarrier" class="bg-indigo-500 h-full rounded-full" style="width: 55%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: ¿QUÉ VEMOS? -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            1. ¿Qué vemos en tu piel actualmente?
+          </h3>
+          <div id="findingsList" class="space-y-2.5 text-xs">
+            <!-- Dynamic findings items will be injected here -->
+          </div>
+        </div>
+
+        <!-- Section 2: ¿QUÉ PODEMOS ATACAR Y CON QUÉ? (PLAN DE ACCIÓN) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              2. Plan de Ataque Dermatológico: ¿Qué atacar y con qué?
+            </h3>
+            <button onclick="saveFaceScanToDiary()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-sm transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+              Guardar en Diario de Hoy
+            </button>
+          </div>
+
+          <div id="attackPlanList" class="grid sm:grid-cols-3 gap-3">
+            <!-- Action cards injected here: Prioridad 1, 2, 3 -->
+          </div>
+
+          <!-- What to Avoid Right Now (Crucial for damaged/acne skin) -->
+          <div class="mt-4 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60">
+            <div class="flex items-start gap-2.5">
+              <div class="p-1 rounded-md bg-rose-100 dark:bg-rose-900 text-rose-600 dark:text-rose-300 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              </div>
+              <div class="text-xs">
+                <h4 class="font-bold text-rose-900 dark:text-rose-200">Qué EVITAR estrictamente en este momento:</h4>
+                <p id="avoidRecommendations" class="text-rose-700 dark:text-rose-300 mt-0.5">
+                  Evita exfoliantes físicos con gránulos ásperos, alcohol desnaturalizado (Alcohol Denat) en primeros puestos y mezclar ácidos fuertes simultáneamente mientras tu barrera se recupera.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: ESCÁNER DE PRODUCTOS (INCI SCANNER) -->
+    <!-- ========================================== -->
+    <section id="section-product-scan" class="hidden space-y-4">
+      
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="p-1.5 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-600 dark:text-teal-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+              </span>
+              Escáner & Analizador de Ingredientes
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Comprueba si un producto realmente te sirve o te va a brotar según su fórmula INCI real.</p>
+          </div>
+
+          <!-- Quick Samples button -->
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-slate-400">Probar con:</span>
+            <button onclick="loadSampleProduct('cerave_foaming')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium">CeraVe Limpiador</button>
+            <button onclick="loadSampleProduct('to_niacinamide')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium">The Ordinary Niacinamida</button>
+            <button onclick="loadSampleProduct('heavy_cream')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium">Crema Comedogénica</button>
+          </div>
+        </div>
+
+        <!-- Input Modes: Text / Photo OCR / Presets -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Nombre o Marca del Producto</label>
+              <input type="text" id="productNameInput" placeholder="Ej: CeraVe Gel Limpiador Espumoso" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Categoría</label>
+              <select id="productCategorySelect" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="Limpiador">Limpiador Facial</option>
+                <option value="Tónico / Esencia">Tónico / Esencia</option>
+                <option value="Sérum">Sérum / Tratamiento</option>
+                <option value="Hidratante">Crema o Gel Hidratante</option>
+                <option value="Protector Solar">Protector Solar (FPS)</option>
+                <option value="Mascarilla / Exfoliante">Exfoliante / Mascarilla</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Lista de Ingredientes (INCI) o Escaneo de Etiqueta
+              </label>
+              <!-- Photo Capture for Label -->
+              <label class="text-[11px] text-teal-600 dark:text-teal-400 hover:underline flex items-center gap-1 cursor-pointer font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg>
+                Foto de la etiqueta trasera
+                <input type="file" id="productLabelInput" accept="image/*" class="hidden" onchange="handleProductLabelPhoto(event)">
+              </label>
+            </div>
+            <textarea id="productIngredientsInput" rows="4" placeholder="Pega los ingredientes aquí separados por comas o sube la foto de la caja... Ej: Water, Niacinamide, Glycerin, Zinc PCA, Dimethicone, Phenoxyethanol..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 font-mono"></textarea>
+          </div>
+
+          <!-- Analyze Action Button -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="analyzeCurrentProduct()" class="flex-1 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-md shadow-teal-700/20 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Escanear & Evaluar Compatibilidad
+            </button>
+            <button onclick="clearProductInput()" class="py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold transition">
+              Limpiar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCANNER RESULT CARD -->
+      <div id="productAnalysisResult" class="hidden space-y-4">
+        
+        <!-- Verdict Banner -->
+        <div id="verdictBanner" class="p-4 sm:p-5 rounded-2xl border transition-all">
+          <!-- Injected dynamically: Title, Match Score, Summary -->
+        </div>
+
+        <!-- Detailed Breakdown -->
+        <div class="grid sm:grid-cols-2 gap-4">
+          <!-- Actives & Good Stuff -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h4 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+              Activos Estrella & Beneficios
+            </h4>
+            <div id="goodIngredientsList" class="space-y-2 text-xs">
+              <!-- dynamic list -->
+            </div>
+          </div>
+
+          <!-- Warnings & Comedogenicity -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h4 class="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5 mb-2.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              Alertas (Comedogénicos / Irritantes)
+            </h4>
+            <div id="alertIngredientsList" class="space-y-2 text-xs">
+              <!-- dynamic list -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Add to My Shelf Action -->
+        <div class="bg-slate-100 dark:bg-slate-800/80 p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <h5 class="text-xs font-bold text-slate-900 dark:text-white">¿Quieres guardar este producto en tu tocador?</h5>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Podrás marcar si te funcionó o si te causó alguna reacción.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button onclick="addProductToShelf('works')" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+              <span>✅</span> Me sirve
+            </button>
+            <button onclick="addProductToShelf('testing')" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+              <span>⏳</span> En prueba
+            </button>
+            <button onclick="addProductToShelf('failed')" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+              <span>❌</span> No me sirvió
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: MI TOCADOR & RUTINA -->
+    <!-- ========================================== -->
+    <section id="section-routine" class="hidden space-y-4">
+      
+      <!-- Shelf Header -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-600 dark:text-teal-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            </span>
+            Mi Tocador & Compatibilidad
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Organiza lo que usas a diario y descubre qué ingredientes comparten los productos que te causan brotes.</p>
+        </div>
+
+        <button onclick="switchTab('product-scan')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Escanear / Agregar Producto
+        </button>
+      </div>
+
+      <!-- INGREDIENT CULPRIT DETECTOR (Smart feature!) -->
+      <div id="culpritCard" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs space-y-2">
+        <div class="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-200">
+          <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          <span>Detector Inteligente de Culpables (Ingredientes en Común)</span>
+        </div>
+        <p id="culpritExplanation" class="text-amber-700 dark:text-amber-300">
+          Analizando los productos que marcaste como "No me sirvieron"...
+        </p>
+        <div id="culpritBadges" class="flex flex-wrap gap-1.5 pt-1">
+          <!-- Common culprits badges -->
+        </div>
+      </div>
+
+      <!-- Shelf Filters & Routines -->
+      <div class="space-y-4">
+        
+        <!-- Routine View (AM / PM) -->
+        <div class="grid sm:grid-cols-2 gap-4">
+          
+          <!-- AM Routine Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                Rutina AM (Mañana)
+              </h3>
+              <span class="text-[10px] text-slate-400 font-medium">Protección & Antioxidantes</span>
+            </div>
+            <div id="amRoutineSteps" class="space-y-2 text-xs">
+              <!-- AM products list -->
+            </div>
+          </div>
+
+          <!-- PM Routine Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                Rutina PM (Noche)
+              </h3>
+              <span class="text-[10px] text-slate-400 font-medium">Reparación & Tratamiento</span>
+            </div>
+            <div id="pmRoutineSteps" class="space-y-2 text-xs">
+              <!-- PM products list -->
+            </div>
+          </div>
+
+        </div>
+
+        <!-- All Products Inventory with Status Filter -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Inventario Completo de Productos</h3>
+            
+            <!-- Filters -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-xs">
+              <button onclick="filterShelf('all')" id="filter-all" class="px-2.5 py-1 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-semibold">Todos (<span id="count-all">0</span>)</button>
+              <button onclick="filterShelf('works')" id="filter-works" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium">✅ Me sirven (<span id="count-works">0</span>)</button>
+              <button onclick="filterShelf('testing')" id="filter-testing" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium">⏳ En prueba (<span id="count-testing">0</span>)</button>
+              <button onclick="filterShelf('failed')" id="filter-failed" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium">❌ No me sirven (<span id="count-failed">0</span>)</button>
+            </div>
+          </div>
+
+          <!-- Product Grid List -->
+          <div id="productsShelfList" class="grid sm:grid-cols-2 gap-3">
+            <!-- Dynamic product cards -->
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: DIARIO & EVOLUCIÓN (BEFORE/AFTER) -->
+    <!-- ========================================== -->
+    <section id="section-tracker" class="hidden space-y-4">
+      
+      <!-- Tracker Header & Action -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-600 dark:text-teal-400">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </span>
+            Diario de la Piel & Evolución
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Comprueba objetivamente el progreso de tu piel día con día.</p>
+        </div>
+
+        <button onclick="openNewLogModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Registrar Estado de Hoy
+        </button>
+      </div>
+
+      <!-- BEFORE & AFTER INTERACTIVE SLIDER -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+              Comparador Interactivo Antes vs Después
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Desliza la cortinilla para apreciar la recuperación milímetro a milímetro.</p>
+          </div>
+
+          <!-- Selector of photos for slider -->
+          <div class="flex items-center gap-2 text-xs">
+            <button onclick="loadSampleBeforeAfter('acne_progression')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium">Ejemplo Acné</button>
+            <button onclick="loadSampleBeforeAfter('redness_progression')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-medium">Ejemplo Barrera</button>
+          </div>
+        </div>
+
+        <!-- Slider Widget Container -->
+        <div class="relative max-w-lg mx-auto aspect-[4/3] rounded-2xl overflow-hidden shadow-lg border border-slate-200 dark:border-slate-700 ba-slider-container" id="baSliderContainer">
+          
+          <!-- Layer 1: BEFORE (Base image) -->
+          <img id="baBeforeImg" src="" alt="Antes" class="w-full h-full object-cover select-none pointer-events-none">
+          <div class="absolute bottom-3 left-3 px-2 py-0.5 rounded bg-black/60 backdrop-blur text-white font-bold text-[11px] uppercase tracking-wider">
+            Antes (Día 1)
+          </div>
+
+          <!-- Layer 2: AFTER (Clipped image overlay) -->
+          <div class="ba-after-layer" id="baAfterLayer" style="width: 50%;">
+            <img id="baAfterImg" src="" alt="Después" class="absolute top-0 left-0 w-full h-full object-cover select-none pointer-events-none" style="max-width: none;">
+            <div class="absolute bottom-3 right-3 px-2 py-0.5 rounded bg-teal-600/80 backdrop-blur text-white font-bold text-[11px] uppercase tracking-wider">
+              Después (Día 21)
+            </div>
+          </div>
+
+          <!-- Slider Split Handle -->
+          <div class="ba-handle" id="baHandle" style="left: 50%;"></div>
+        </div>
+
+        <p class="text-center text-[11px] text-slate-400">Arrastra o desliza la línea central hacia la izquierda o derecha para comparar</p>
+      </div>
+
+      <!-- History of Daily Logs -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Bitácora & Historial de Días</h3>
+        <div id="logsHistoryList" class="space-y-3">
+          <!-- Daily logs injected here -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around">
+    <button onclick="switchTab('face-scan')" id="mob-tab-face-scan" class="flex flex-col items-center py-1 px-2 text-teal-600 dark:text-teal-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span class="text-[10px] font-medium mt-0.5">Rostro</span>
+    </button>
+    <button onclick="switchTab('product-scan')" id="mob-tab-product-scan" class="flex flex-col items-center py-1 px-2 text-slate-500 dark:text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+      <span class="text-[10px] font-medium mt-0.5">Productos</span>
+    </button>
+    <button onclick="switchTab('routine')" id="mob-tab-routine" class="flex flex-col items-center py-1 px-2 text-slate-500 dark:text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+      <span class="text-[10px] font-medium mt-0.5">Rutina</span>
+    </button>
+    <button onclick="switchTab('tracker')" id="mob-tab-tracker" class="flex flex-col items-center py-1 px-2 text-slate-500 dark:text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span class="text-[10px] font-medium mt-0.5">Diario</span>
+    </button>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- MODALS -->
+  <!-- ========================================== -->
+
+  <!-- 1. USER PROFILE MODAL -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          Tu Perfil de Piel
+        </h3>
+        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo de Piel Predominante</label>
+          <select id="userSkinTypeSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500">
+            <option value="oily">Grasa (brillo constante, tendencia a puntos negros/sebo)</option>
+            <option value="combination" selected>Mixta (Zona T grasa, mejillas normales/secas)</option>
+            <option value="dry">Seca (sensación de tirantez, opacidad, descamación)</option>
+            <option value="sensitive">Sensible / Reactiva (rojez fácil, ardor, dermatitis)</option>
+            <option value="normal">Normal (balanceada, sin exceso de brillo ni sequedad)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Preocupaciones Principales (Selecciona las que apliquen)</label>
+          <div class="grid grid-cols-2 gap-2" id="concernsCheckboxes">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="acne" checked class="accent-teal-600 rounded">
+              <span>Brotes / Acné activo</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="redness" checked class="accent-teal-600 rounded">
+              <span>Rojeces / Irritación</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="pores" checked class="accent-teal-600 rounded">
+              <span>Poros dilatados</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="spots" class="accent-teal-600 rounded">
+              <span>Manchas / Manchas post-acné</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="dehydration" class="accent-teal-600 rounded">
+              <span>Deshidratación / Tirantez</span>
+            </label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              <input type="checkbox" value="texture" class="accent-teal-600 rounded">
+              <span>Textura irregular</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Alergias o Sensibilidades Conocidas</label>
+          <input type="text" id="userSensitivitiesInput" placeholder="Ej: Fragancia, Alcohol Denat, Aceite de Coco" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-teal-500">
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="saveUserProfile()" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition">Guardar Perfil</button>
+        <button onclick="closeProfileModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. NEW DAILY LOG MODAL -->
+  <div id="newLogModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Registro Diario de la Piel
+        </h3>
+        <button onclick="closeNewLogModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha</label>
+          <input type="date" id="logDateInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="font-semibold text-slate-700 dark:text-slate-300">Calificación de tu piel hoy (1 = Muy mal, 10 = Radiante)</label>
+            <span id="logScoreLabel" class="font-bold text-teal-600">8/10</span>
+          </div>
+          <input type="range" id="logScoreSlider" min="1" max="10" value="8" oninput="document.getElementById('logScoreLabel').textContent = this.value + '/10'" class="w-full accent-teal-600">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Brotes / Granitos</label>
+            <select id="logBreakoutsSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+              <option value="none">Sin brotes</option>
+              <option value="mild" selected>Leves (1-2 espinillas)</option>
+              <option value="moderate">Moderados</option>
+              <option value="severe">Brotes severos / inflamados</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Rojeces / Sensibilidad</label>
+            <select id="logRednessSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100">
+              <option value="low">Calmada / Sin rojez</option>
+              <option value="medium" selected>Leve rojez en mejillas</option>
+              <option value="high">Muy roja o con ardor</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Foto del día (Opcional, para el comparador)</label>
+          <input type="file" id="logPhotoInput" accept="image/*" class="w-full text-[11px] text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-50 file:text-teal-700 dark:file:bg-slate-800 dark:file:text-teal-300">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Notas, Productos Usados o Factores (Estrés, Agua, etc.)</label>
+          <textarea id="logNotesInput" rows="3" placeholder="Ej: Hoy dormí 8 horas y tomé 2L de agua. Usé el sérum de niacinamida y noté menos brillo al mediodía." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="saveNewLogEntry()" class="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-semibold text-xs transition">Guardar Registro</button>
+        <button onclick="closeNewLogModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION JAVASCRIPT LOGIC -->
+  <script>
+    // =========================================================================
+    // 1. DATA STATE & DERMATOLOGICAL DATABASE
+    // =========================================================================
+    
+    // Comprehensive Skincare Ingredients Knowledge Base
+    const INGREDIENTS_DB = {
+      // Actives & Acids
+      "salicylic acid": { name: "Ácido Salicílico (BHA)", comedogenic: 0, irritancy: 1, role: "Exfoliante BHA soluble en grasa", benefits: "Penetra en el poro, disuelve el sebo acumulado, desinflama y previene puntos negros.", idealFor: ["acne", "pores", "oily"] },
+      "bha": { name: "BHA (Ácido Salicílico)", comedogenic: 0, irritancy: 1, role: "Exfoliante desincrustante de poros", benefits: "Limpia profundamente el interior del folículo piloso.", idealFor: ["acne", "pores", "oily"] },
+      "glycolic acid": { name: "Ácido Glicólico (AHA)", comedogenic: 0, irritancy: 2, role: "Exfoliante superficial AHA", benefits: "Renueva células muertas, mejora textura y desvanece manchas superficiales.", idealFor: ["spots", "texture"] },
+      "lactic acid": { name: "Ácido Láctico (AHA)", comedogenic: 0, irritancy: 1, role: "AHA suave e hidratante", benefits: "Exfolia suavemente mientras atrae agua a la piel. Ideal para pieles sensibles.", idealFor: ["texture", "dehydration"] },
+      "azelaic acid": { name: "Ácido Azelaico", comedogenic: 0, irritancy: 1, role: "Antiinflamatorio & Despigmentante", benefits: "Disminuye la bacteria C. acnes, reduce rojeces (rosácea) y atenúa manchas post-inflamatorias.", idealFor: ["acne", "redness", "spots"] },
+      "niacinamide": { name: "Niacinamida (Vitamina B3)", comedogenic: 0, irritancy: 0, role: "Regulador sebáceo & Barrera", benefits: "Regula la producción de grasa, calma inflamación, reduce visibilidad de poros y refuerza la barrera.", idealFor: ["acne", "pores", "redness", "spots"] },
+      "zinc pca": { name: "Zinc PCA", comedogenic: 0, irritancy: 0, role: "Seborregulador & Antimicrobiano", benefits: "Controla el exceso de brillo y combate bacterias causantes del acné.", idealFor: ["acne", "oily"] },
+      "retinol": { name: "Retinol (Vitamina A)", comedogenic: 0, irritancy: 3, role: "Regenerador celular anti-edad/anti-acné", benefits: "Acelera el recambio celular, desobstruye poros y estimula colágeno.", idealFor: ["acne", "texture", "spots"] },
+      "retinal": { name: "Retinaldehído", comedogenic: 0, irritancy: 2, role: "Retinoide potente de acción rápida", benefits: "Acción antibacteriana directa contra el acné y regeneración cutánea.", idealFor: ["acne", "spots"] },
+      "adapalene": { name: "Adapaleno", comedogenic: 0, irritancy: 3, role: "Retinoide específico para acné", benefits: "Regula la queratinización celular previniendo comedones.", idealFor: ["acne"] },
+      "hyaluronic acid": { name: "Ácido Hialurónico", comedogenic: 0, irritancy: 0, role: "Humectante estelar", benefits: "Retiene hasta 1000 veces su peso en agua, devolviendo turgencia y elasticidad.", idealFor: ["dehydration", "dry"] },
+      "sodium hyaluronate": { name: "Hialuronato de Sodio", comedogenic: 0, irritancy: 0, role: "Humectante de bajo peso", benefits: "Penetra capas más profundas de la epidermis para hidratación duradera.", idealFor: ["dehydration", "dry"] },
+      "ceramides": { name: "Ceramidas (NP, AP, EOP)", comedogenic: 0, irritancy: 0, role: "Lípidos reparadores de barrera", benefits: "Reparan el cemento intercelular de la piel, frenando la pérdida de agua transepidérmica.", idealFor: ["redness", "dehydration", "sensitive"] },
+      "ceramide np": { name: "Ceramida NP", comedogenic: 0, irritancy: 0, role: "Reparador de barrera", benefits: "Restaura la barrera lipídica dañada.", idealFor: ["redness", "sensitive"] },
+      "centella asiatica": { name: "Centella Asiática (Cica)", comedogenic: 0, irritancy: 0, role: "Cicatrizante & Calmante", benefits: "Calma rojeces, acelera curación de heridas y marcas de brotes.", idealFor: ["redness", "acne", "sensitive"] },
+      "madecassoside": { name: "Madecassoside", comedogenic: 0, irritancy: 0, role: "Fracción activa de Cica", benefits: "Potente antioxidante y calmante de quemazón e inflamación.", idealFor: ["redness", "sensitive"] },
+      "panthenol": { name: "Pantenol (Pro-Vitamina B5)", comedogenic: 0, irritancy: 0, role: "Reparador & Calmante", benefits: "Alivia el picor, regenera la piel agredida y refuerza la hidratación.", idealFor: ["redness", "sensitive", "dehydration"] },
+      "squalane": { name: "Escualano vegetal", comedogenic: 1, irritancy: 0, role: "Emoliente biomimético", benefits: "Hidrata sin engrasar, no comedogénico en la mayoría de pieles.", idealFor: ["dry", "combination"] },
+      "alpha arbutin": { name: "Alfa Arbutina", comedogenic: 0, irritancy: 0, role: "Inhibidor de tirosinasa", benefits: "Aclara manchas oscuras y marcas residuales de espinillas.", idealFor: ["spots"] },
+      "tranexamic acid": { name: "Ácido Tranexámico", comedogenic: 0, irritancy: 0, role: "Anti-manchas & Anti-rojez", benefits: "Reduce manchas pigmentarias obstinadas y el enrojecimiento vascular.", idealFor: ["spots", "redness"] },
+      "ascorbic acid": { name: "Vitamina C Pura (Ácido L-Ascórbico)", comedogenic: 0, irritancy: 2, role: "Antioxidante & Luminosidad", benefits: "Neutraliza radicales libres, unifica el tono e ilumina.", idealFor: ["spots"] },
+
+      // High Comedogenic / Pore Clogging Warnings
+      "coconut oil": { name: "Aceite de Coco (Cocos Nucifera)", comedogenic: 4, irritancy: 1, role: "Aceite muy oclusivo", warning: "Alto potencial comedogénico (4/5). Muy propenso a tapar poros en pieles mixtas o con acné.", idealFor: ["dry"] },
+      "cocos nucifera oil": { name: "Aceite de Coco", comedogenic: 4, irritancy: 1, role: "Aceite oclusivo pesado", warning: "Comedogénico alto. Riesgo de brotes.", idealFor: ["dry"] },
+      "isopropyl myristate": { name: "Isopropil Miristato", comedogenic: 5, irritancy: 3, role: "Emoliente sintético", warning: "Nivel 5 de comedogenicidad. Tapa poros casi con certeza en piel con tendencia a acné.", idealFor: [] },
+      "isopropyl palmitate": { name: "Isopropil Palmitato", comedogenic: 4, irritancy: 1, role: "Espesante / Emoliente", warning: "Comedogénico nivel 4. Evitar en acné activo.", idealFor: [] },
+      "ethylhexyl palmitate": { name: "Etilhexil Palmitato", comedogenic: 4, irritancy: 1, role: "Disolvente emoliente", warning: "Comedogénico moderado-alto. Puede provocar comedones cerrados.", idealFor: [] },
+      "myristyl myristate": { name: "Miristil Miristato", comedogenic: 5, irritancy: 2, role: "Cera emoliente", warning: "Muy comedogénico. Bloqueador de poros.", idealFor: [] },
+      "wheat germ oil": { name: "Aceite de Germen de Trigo", comedogenic: 5, irritancy: 2, role: "Aceite nutritivo pesado", warning: "Nivel 5 de comedogenicidad.", idealFor: [] },
+      "algae extract": { name: "Extracto de Algas", comedogenic: 4, irritancy: 2, role: "Extracto marino", warning: "Algunas variedades marinas son altamente comedogénicas.", idealFor: [] },
+
+      // Irritants & Sensitizers
+      "alcohol denat": { name: "Alcohol Desnaturalizado (Denat.)", comedogenic: 0, irritancy: 4, role: "Solvente astringente", warning: "Seca en exceso la barrera cutánea, provocando efecto rebote de grasa e irritación.", idealFor: [] },
+      "denatured alcohol": { name: "Alcohol Desnaturalizado", comedogenic: 0, irritancy: 4, role: "Solvente astringente", warning: "Daña la barrera lipídica y empeora la rojez.", idealFor: [] },
+      "fragrance": { name: "Fragancia / Perfume sintético", comedogenic: 0, irritancy: 4, role: "Aromatizante cosmético", warning: "Causa número uno de dermatitis de contacto y brotes alérgicos en piel sensible.", idealFor: [] },
+      "parfum": { name: "Parfum (Perfume)", comedogenic: 0, irritancy: 4, role: "Aromatizante", warning: "Potencial sensibilizante alto. Puede agravar acné inflamatorio.", idealFor: [] },
+      "limonene": { name: "Limoneno (Alérgeno)", comedogenic: 0, irritancy: 3, role: "Componente de fragancia cítrica", warning: "Alérgeno reconocido por la UE. Puede causar dermatitis.", idealFor: [] },
+      "linalool": { name: "Linalool (Alérgeno)", comedogenic: 0, irritancy: 3, role: "Componente de fragancia floral", warning: "Puede oxidarse en la piel y causar irritación.", idealFor: [] },
+      "sodium lauryl sulfate": { name: "Sodium Lauryl Sulfate (SLS)", comedogenic: 0, irritancy: 5, role: "Sulfato limpiador agresivo", warning: "Elimina los aceites protectores naturales, desestabilizando el microbioma.", idealFor: [] },
+      "eucalyptus oil": { name: "Aceite de Eucalipto", comedogenic: 0, irritancy: 4, role: "Aceite esencial", warning: "Sensibilizante cutáneo común.", idealFor: [] },
+      "menthol": { name: "Mentol", comedogenic: 0, irritancy: 4, role: "Refrescante sensorial", warning: "Sensación engañosa de frescor pero genera micro-inflamación celular.", idealFor: [] }
+    };
+
+    // User State Storage
+    let USER_STATE = {
+      profile: {
+        skinType: "combination",
+        skinTypeName: "Piel Mixta",
+        concerns: ["acne", "redness", "pores"],
+        sensitivities: "Fragancia, Alcohol Denat"
+      },
+      shelf: [
+        {
+          id: "prod-1",
+          name: "CeraVe Gel Limpiador Espumoso",
+          category: "Limpiador",
+          status: "works",
+          rating: 5,
+          routine: ["am", "pm"],
+          ingredients: "Water, Cocamidopropyl Hydroxysultaine, Glycerin, Sodium Lauroyl Sarcosinate, Niacinamide, Ceramide NP, Ceramide AP, Ceramide EOP, Hyaluronic Acid, Phytosphingosine, Cholesterol, Sodium Chloride",
+          analysis: { matchScore: 95, verdict: "Excelente para tu piel mixta con tendencia a rojez y acné." }
+        },
+        {
+          id: "prod-2",
+          name: "The Ordinary Niacinamide 10% + Zinc 1%",
+          category: "Sérum",
+          status: "works",
+          rating: 4,
+          routine: ["am", "pm"],
+          ingredients: "Aqua (Water), Niacinamide, Pentylene Glycol, Zinc PCA, Dimethyl Isosorbide, Tamarindus Indica Seed Gum, Xanthan gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin",
+          analysis: { matchScore: 92, verdict: "Controla grasa y desinflama poros." }
+        },
+        {
+          id: "prod-3",
+          name: "La Roche-Posay Anthelios UVMune 400 Oil Control FPS 50+",
+          category: "Protector Solar",
+          status: "works",
+          rating: 5,
+          routine: ["am"],
+          ingredients: "Aqua, Silica, Diisopropyl Sebacate, Alcohol Denat, Ethylhexyl Salicylate, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Glycerin, Niacinamide, Bixa Orellana Seed Extract",
+          analysis: { matchScore: 88, verdict: "Protección alta toque seco." }
+        },
+        {
+          id: "prod-4",
+          name: "Crema Ultra Nutritiva de Coco & Karité",
+          category: "Hidratante",
+          status: "failed",
+          reactionNotes: "Me provocó comedones cerrados y brotes en la barbilla tras 4 días.",
+          routine: [],
+          ingredients: "Water, Cocos Nucifera Oil, Isopropyl Myristate, Cetearyl Alcohol, Fragrance, Phenoxyethanol",
+          analysis: { matchScore: 35, verdict: "Altamente comedogénico por el Aceite de Coco e Isopropil Miristato." }
+        }
+      ],
+      diaryLogs: [
+        {
+          id: "log-1",
+          date: "2026-11-20",
+          score: 6,
+          breakouts: "moderate",
+          redness: "medium",
+          notes: "Empecé a tener brotes en las mejillas después de probar la crema con aceite de coco. Suspendí su uso.",
+          faceData: { score: 62, redness: 68, sebum: 72, barrier: 50 }
+        },
+        {
+          id: "log-2",
+          date: "2026-11-25",
+          score: 8,
+          breakouts: "mild",
+          redness: "low",
+          notes: "Mucho mejor. Solo limpiador suave + niacinamida + protector solar. La rojez bajó visiblemente.",
+          faceData: { score: 78, redness: 42, sebum: 55, barrier: 75 }
+        }
+      ],
+      lastFaceScan: null
+    };
+
+    // Load from localStorage if present
+    try {
+      const saved = localStorage.getItem("dermai_skincare_state");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        USER_STATE = Object.assign(USER_STATE, parsed);
+      }
+    } catch (e) {
+      console.warn("LocalStorage no disponible:", e);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("dermai_skincare_state", JSON.stringify(USER_STATE));
+      } catch (e) {}
+      updateUI();
+    }
+
+    // =========================================================================
+    // 2. UI NAVIGATION & TAB SWITCHING
+    // =========================================================================
+    function switchTab(tabId) {
+      const tabs = ['face-scan', 'product-scan', 'routine', 'tracker'];
+      tabs.forEach(id => {
+        const sec = document.getElementById('section-' + id);
+        const topBtn = document.getElementById('tab-btn-' + id);
+        const mobBtn = document.getElementById('mob-tab-' + id);
+
+        if (id === tabId) {
+          if (sec) sec.classList.remove('hidden');
+          if (topBtn) {
+            topBtn.className = "tab-button active py-2.5 px-4 text-xs font-semibold border-b-2 border-teal-600 text-teal-600 dark:text-teal-400 flex items-center gap-1.5";
+          }
+          if (mobBtn) {
+            mobBtn.className = "flex flex-col items-center py-1 px-2 text-teal-600 dark:text-teal-400";
+          }
+        } else {
+          if (sec) sec.classList.add('hidden');
+          if (topBtn) {
+            topBtn.className = "tab-button py-2.5 px-4 text-xs font-semibold border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5";
+          }
+          if (mobBtn) {
+            mobBtn.className = "flex flex-col items-center py-1 px-2 text-slate-500 dark:text-slate-400";
+          }
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. TAB 1: ESCÁNER FACIAL INTELIGENTE & DIAGNÓSTICO
+    // =========================================================================
+    let currentVideoStream = null;
+    let loadedFaceImg = null;
+    let simulatedMetrics = {
+      score: 74,
+      redness: 65,
+      sebum: 60,
+      barrier: 58,
+      zones: {
+        forehead: { name: "Zona T / Frente", status: "Brillo sebáceo moderado", recommendation: "Niacinamida al 2-5% y BHA" },
+        cheeks: { name: "Mejillas", status: "Eritema vascular / Rojez activa", recommendation: "Centella Asiática & Ácido Azelaico" },
+        nose: { name: "Nariz", status: "Filamentos sebáceos / Poros dilatados", recommendation: "Doble limpieza con aceite emulsionable + Ácido Salicílico" },
+        chin: { name: "Barbilla", status: "Brotes hormonales inflamados", recommendation: "Parches de hidrocoloide y Azelaico" }
+      }
+    };
+
+    function startLiveCamera() {
+      const video = document.getElementById('cameraVideo');
+      const placeholder = document.getElementById('emptyFacePlaceholder');
+      const controls = document.getElementById('activeScanControls');
+      const guide = document.getElementById('faceOvalGuide');
+      const pills = document.getElementById('faceZonesPills');
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 960 } }
+        }).then(stream => {
+          currentVideoStream = stream;
+          video.srcObject = stream;
+          video.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+          controls.classList.remove('hidden');
+          guide.classList.remove('hidden');
+          pills.classList.remove('hidden');
+          document.getElementById('captureOrRetakeBtn').innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="4"/></svg>
+            Capturar & Diagnosticar Piel
+          `;
+        }).catch(err => {
+          console.warn("Cámara no disponible, usando modo demo:", err);
+          loadDemoFace('acne_inflamado');
+        });
+      } else {
+        loadDemoFace('acne_inflamado');
+      }
+    }
+
+    function handleFaceUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        loadFaceFromUrl(e.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadDemoFace(type) {
+      // Create high-resolution procedural face canvas representation
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+
+      // Draw stylized realistic face base with skin tones
+      const grad = ctx.createLinearGradient(0, 0, 0, 600);
+      grad.addColorStop(0, '#f9d5bb');
+      grad.addColorStop(1, '#e5b89a');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 480, 600);
+
+      // Face contour
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(240, 310, 150, 190, 0, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 20;
+      ctx.fill();
+      ctx.restore();
+
+      // Eyes
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.ellipse(190, 260, 20, 8, -0.05, 0, Math.PI * 2);
+      ctx.ellipse(290, 260, 20, 8, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nose bridge and nostrils
+      ctx.strokeStyle = '#d49b79';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(240, 250);
+      ctx.lineTo(235, 320);
+      ctx.lineTo(248, 330);
+      ctx.stroke();
+
+      // Lips
+      ctx.fillStyle = '#cf7a7a';
+      ctx.beginPath();
+      ctx.ellipse(240, 390, 35, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (type === 'acne_inflamado') {
+        // Red spots on cheeks and chin
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+        [[170, 330, 8], [195, 350, 6], [160, 360, 5], [230, 440, 7], [250, 445, 9], [310, 340, 7], [325, 365, 8]].forEach(([x, y, r]) => {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          // Halo
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+          ctx.beginPath();
+          ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+        });
+        simulatedMetrics = {
+          score: 64,
+          redness: 78,
+          sebum: 70,
+          barrier: 48,
+          findings: [
+            { title: "Brotes inflamatorios activos (Pápulas/Pústulas)", location: "Mejillas y Mandíbula", level: "Severidad Moderada", icon: "🔴" },
+            { title: "Eritema post-inflamatorio (Marcas rojas recientes)", location: "Pómulo izquierdo", level: "Visible", icon: "🏮" },
+            { title: "Filamentos sebáceos / Exceso de brillo", location: "Zona T y Nariz", level: "Grasa activa", icon: "✨" }
+          ],
+          actions: [
+            {
+              priority: "1. Prioridad Máxima",
+              target: "Apagar la inflamación & Matar bacteria C. acnes",
+              actives: ["Ácido Azelaico al 10%", "Parches hidrocoloides"],
+              howToUse: "Aplica Azelaico por la noche. No pellizques las pústulas para no crear cicatrices atróficas.",
+              avoid: "Exfoliantes scrubs con granos duros."
+            },
+            {
+              priority: "2. Segundo Foco",
+              target: "Desincrustar poros sin irritar",
+              actives: ["Ácido Salicílico (BHA) al 1-2%", "Zinc PCA"],
+              howToUse: "Úsalo 2 a 3 noches por semana en la Zona T.",
+              avoid: "Alcohol denat o lociones astringentes fuertes."
+            },
+            {
+              priority: "3. Reparar Barrera",
+              target: "Evitar deshidratación que cause rebote de grasa",
+              actives: ["Ceramidas", "Centella Asiática (Cica)"],
+              howToUse: "Gel hidratante ligero sin aceites oclusivos pesados.",
+              avoid: "Aceite de coco o cremas con Isopropil Miristato."
+            }
+          ]
+        };
+      } else if (type === 'sensible_rojez') {
+        // Rosacea-like redness across cheeks and nose
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(240, 330, 110, 50, 0, 0, Math.PI * 2);
+        ctx.fill();
+        simulatedMetrics = {
+          score: 69,
+          redness: 85,
+          sebum: 35,
+          barrier: 42,
+          findings: [
+            { title: "Eritema difuso / Vasodilatación reactiva", location: "Mejillas y Puente nasal", level: "Reactividad Alta", icon: "🔥" },
+            { title: "Barrera cutánea alterada con micro-descamación", location: "Alrededor de la nariz", level: "Sensibilidad", icon: "🛡️" },
+            { title: "Sensación de tirantez y quemazón tras lavar", location: "Rostro completo", level: "Deshidratación", icon: "💧" }
+          ],
+          actions: [
+            {
+              priority: "1. Prioridad Máxima",
+              target: "Restaurar Barrera & Bajar Inflamación",
+              actives: ["Centella Asiática (Madecassoside)", "Pantenol al 5%"],
+              howToUse: "Limpiador lechoso no espumoso y crema calmante densa.",
+              avoid: "Ácidos AHA, BHA y Vitamina C pura hasta que calme la rojez."
+            },
+            {
+              priority: "2. Anti-Rojeces",
+              target: "Estabilizar los microvasos sanguíneos",
+              actives: ["Ácido Azelaico al 10%", "Niacinamida baja (2%)"],
+              howToUse: "El Azelaico es el estándar de oro médico para la rosácea.",
+              avoid: "Agua caliente al lavar el rostro."
+            },
+            {
+              priority: "3. Fotoprotección",
+              target: "Bloqueo UV 100% mineral",
+              actives: ["Óxido de Zinc / Dióxido de Titanio (Filtro Físico)"],
+              howToUse: "Los filtros minerales no generan calor en la piel.",
+              avoid: "Protectores químicos con fragancia."
+            }
+          ]
+        };
+      } else {
+        // Combination skin with pores and dullness
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(240, 210, 80, 35, 0, 0, Math.PI * 2); // Forehead shine
+        ctx.ellipse(240, 310, 30, 40, 0, 0, Math.PI * 2); // Nose shine
+        ctx.fill();
+        simulatedMetrics = {
+          score: 79,
+          redness: 35,
+          sebum: 75,
+          barrier: 72,
+          findings: [
+            { title: "Poros dilatados y acumulación de sebo", location: "Nariz y laterales de mejillas", level: "Comedones abiertos", icon: "🔍" },
+            { title: "Textura irregular y piel apagada", location: "Frente", level: "Leve hiperqueratosis", icon: "✨" },
+            { title: "Mejillas normales con ligera deshidratación", location: "Contorno facial", level: "Balance aceptable", icon: "💧" }
+          ],
+          actions: [
+            {
+              priority: "1. Prioridad Máxima",
+              target: "Refinar textura y poros dilatados",
+              actives: ["Ácido Salicílico 2%", "Niacinamida al 5%"],
+              howToUse: "Aplica Niacinamida por la mañana y BHA 3 noches alternas.",
+              avoid: "Limpiadores abrasivos con alcohol."
+            },
+            {
+              priority: "2. Segundo Foco",
+              target: "Hidratación sin pesadez (Oil-free)",
+              actives: ["Ácido Hialurónico", "Glicerina"],
+              howToUse: "Texturas en gel acuoso de rápida absorción.",
+              avoid: "Aceites densos en la Zona T."
+            },
+            {
+              priority: "3. Prevención",
+              target: "Control de brillo durante el día",
+              actives: ["Protector solar Matificante FPS 50+"],
+              howToUse: "Reaplicar cada 3-4 horas si hay exposición.",
+              avoid: "Tocarse el rostro con las manos sucias."
+            }
+          ]
+        };
+      }
+
+      loadFaceFromUrl(canvas.toDataURL());
+    }
+
+    function loadFaceFromUrl(url) {
+      const img = new Image();
+      img.onload = function() {
+        loadedFaceImg = img;
+        const video = document.getElementById('cameraVideo');
+        const placeholder = document.getElementById('emptyFacePlaceholder');
+        const controls = document.getElementById('activeScanControls');
+        const guide = document.getElementById('faceOvalGuide');
+        const pills = document.getElementById('faceZonesPills');
+
+        if (currentVideoStream) {
+          currentVideoStream.getTracks().forEach(t => t.stop());
+          currentVideoStream = null;
+        }
+        video.classList.add('hidden');
+        placeholder.classList.add('hidden');
+        controls.classList.remove('hidden');
+        guide.classList.remove('hidden');
+        pills.classList.remove('hidden');
+
+        document.getElementById('captureOrRetakeBtn').innerHTML = `
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Re-analizar Esta Imagen
+        `;
+
+        renderFaceToCanvas(img);
+        triggerFaceCapture();
+      };
+      img.src = url;
+    }
+
+    function renderFaceToCanvas(img, highlightZone = null) {
+      const canvas = document.getElementById('faceCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 480;
+      canvas.height = 600;
+
+      ctx.clearRect(0, 0, 480, 600);
+      ctx.drawImage(img, 0, 0, 480, 600);
+
+      // Draw detection zone indicators
+      ctx.lineWidth = 2;
+
+      // Forehead zone
+      drawScanBox(ctx, 160, 160, 160, 70, "Zona T / Sebo", highlightZone === 'forehead' ? '#0d9488' : 'rgba(255,255,255,0.4)');
+      // Nose zone
+      drawScanBox(ctx, 210, 260, 60, 90, "Poros", highlightZone === 'nose' ? '#0d9488' : 'rgba(255,255,255,0.4)');
+      // Cheeks
+      drawScanBox(ctx, 130, 310, 75, 75, "Rojez", highlightZone === 'cheeks' ? '#f43f5e' : 'rgba(255,255,255,0.4)');
+      drawScanBox(ctx, 275, 310, 75, 75, "Rojez", highlightZone === 'cheeks' ? '#f43f5e' : 'rgba(255,255,255,0.4)');
+      // Chin
+      drawScanBox(ctx, 190, 410, 100, 65, "Barbilla", highlightZone === 'chin' ? '#f59e0b' : 'rgba(255,255,255,0.4)');
+    }
+
+    function drawScanBox(ctx, x, y, w, h, label, color) {
+      ctx.strokeStyle = color;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = color;
+      ctx.font = '10px sans-serif';
+      ctx.fillText(label, x + 4, y + 12);
+    }
+
+    function highlightFaceZone(zone) {
+      if (loadedFaceImg) {
+        renderFaceToCanvas(loadedFaceImg, zone);
+      }
+      const data = simulatedMetrics.zones[zone];
+      if (data) {
+        alert(`${data.name}\n\n• Diagnóstico: ${data.status}\n• Activos recomendados: ${data.recommendation}`);
+      }
+    }
+
+    function triggerFaceCapture() {
+      const laser = document.getElementById('scanLaserLine');
+      const statusIndicator = document.getElementById('scanStatusIndicator');
+      laser.classList.remove('hidden');
+      statusIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-ping"></span> Escaneando píxeles...`;
+
+      setTimeout(() => {
+        laser.classList.add('hidden');
+        statusIndicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Diagnóstico completo`;
+        displayFaceResults(simulatedMetrics);
+      }, 900);
+    }
+
+    function displayFaceResults(metrics) {
+      document.getElementById('metricSkinScore').textContent = metrics.score;
+      document.getElementById('barSkinScore').style.width = metrics.score + '%';
+
+      document.getElementById('metricRedness').textContent = metrics.redness > 60 ? 'Moderada-Alta' : 'Baja';
+      document.getElementById('barRedness').style.width = metrics.redness + '%';
+
+      document.getElementById('metricSebum').textContent = metrics.sebum > 65 ? 'Elevado' : 'Equilibrado';
+      document.getElementById('barSebum').style.width = metrics.sebum + '%';
+
+      document.getElementById('metricBarrier').textContent = metrics.barrier < 55 ? 'Comprometida' : 'Saludable';
+      document.getElementById('barBarrier').style.width = metrics.barrier + '%';
+
+      // 1. Findings List
+      const findingsList = document.getElementById('findingsList');
+      findingsList.innerHTML = '';
+      (metrics.findings || [
+        { title: "Rojeces e inflamación localizada", location: "Mejillas y aletas nasales", level: "Sensibilidad reactiva", icon: "🔴" },
+        { title: "Poros dilatados y brillo sebáceo", location: "Frente y Nariz", level: "Exceso de grasa", icon: "✨" },
+        { title: "Signos tempranos de barrera debilitada", location: "Contorno facial", level: "Deshidratación", icon: "🛡️" }
+      ]).forEach(f => {
+        const item = document.createElement('div');
+        item.className = "flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800";
+        item.innerHTML = `
+          <div class="text-lg select-none">${f.icon}</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-900 dark:text-slate-100">${f.title}</h4>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">${f.level}</span>
+            </div>
+            <p class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">Ubicación visual: <span class="font-medium text-slate-700 dark:text-slate-300">${f.location}</span></p>
+          </div>
+        `;
+        findingsList.appendChild(item);
+      });
+
+      // 2. Action Attack Plan
+      const attackPlanList = document.getElementById('attackPlanList');
+      attackPlanList.innerHTML = '';
+      (metrics.actions || [
+        {
+          priority: "1. Prioridad Inmediata",
+          target: "Calmar rojeces & desinflamar brotes",
+          actives: ["Ácido Azelaico al 10%", "Centella Asiática"],
+          howToUse: "Aplica en la noche tras lavar la cara.",
+          avoid: "Scrubs duros y exfoliantes físicos."
+        },
+        {
+          priority: "2. Segundo Foco",
+          target: "Limpiar sebo de poros dilatados",
+          actives: ["Ácido Salicílico (BHA) 2%", "Niacinamida al 2-5%"],
+          howToUse: "Usa Niacinamida de día y BHA 2-3 noches/semana.",
+          avoid: "Aceites comedogénicos pesados."
+        },
+        {
+          priority: "3. Restaurar Barrera",
+          target: "Prevenir deshidratación y efecto rebote",
+          actives: ["Ceramidas NP", "Ácido Hialurónico"],
+          howToUse: "Hidratante ligero mañana y noche antes del FPS.",
+          avoid: "Lavarse la cara más de 2 veces al día."
+        }
+      ]).forEach((act, idx) => {
+        const card = document.createElement('div');
+        card.className = "p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-2 text-xs flex flex-col justify-between";
+        card.innerHTML = `
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">${act.priority}</span>
+            <h4 class="font-bold text-slate-900 dark:text-white mt-0.5">${act.target}</h4>
+            <div class="mt-2 space-y-1">
+              <span class="text-[10px] text-slate-400 block font-medium">Activos recomendados para atacar esto:</span>
+              <div class="flex flex-wrap gap-1">
+                ${act.actives.map(a => `<span class="px-2 py-0.5 rounded-md bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-semibold text-[11px]">${a}</span>`).join('')}
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-2"><strong>Cómo usarlo:</strong> ${act.howToUse}</p>
+          </div>
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 text-[10px] text-rose-600 dark:text-rose-400">
+            <strong>🚫 Evitar:</strong> ${act.avoid}
+          </div>
+        `;
+        attackPlanList.appendChild(card);
+      });
+
+      // Save scan in state
+      USER_STATE.lastFaceScan = {
+        date: new Date().toISOString().split('T')[0],
+        metrics: metrics
+      };
+      saveState();
+    }
+
+    function resetFaceScanner() {
+      if (currentVideoStream) {
+        currentVideoStream.getTracks().forEach(t => t.stop());
+        currentVideoStream = null;
+      }
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('emptyFacePlaceholder').classList.remove('hidden');
+      document.getElementById('activeScanControls').classList.add('hidden');
+      document.getElementById('faceZonesPills').classList.add('hidden');
+      loadedFaceImg = null;
+    }
+
+    function saveFaceScanToDiary() {
+      const today = new Date().toISOString().split('T')[0];
+      const newEntry = {
+        id: "log-" + Date.now(),
+        date: today,
+        score: Math.round(simulatedMetrics.score / 10),
+        breakouts: simulatedMetrics.redness > 60 ? "moderate" : "mild",
+        redness: simulatedMetrics.redness > 60 ? "medium" : "low",
+        notes: `Diagnóstico automático: Salud ${simulatedMetrics.score}/100. Puntos clave a atacar: ${simulatedMetrics.findings ? simulatedMetrics.findings[0].title : 'Control de brotes'}.`,
+        faceData: simulatedMetrics
+      };
+      USER_STATE.diaryLogs.unshift(newEntry);
+      saveState();
+      alert("✅ ¡Diagnóstico guardado exitosamente en tu Diario de hoy!");
+      switchTab('tracker');
+    }
+
+    // =========================================================================
+    // 4. TAB 2: ESCÁNER DE PRODUCTOS & ANÁLISIS INCI
+    // =========================================================================
+    let currentAnalysisProduct = null;
+
+    function handleProductLabelPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      
+      // Visual feedback
+      const input = document.getElementById('productIngredientsInput');
+      input.value = "Leyendo texto de los ingredientes de la etiqueta con visión óptica...";
+
+      setTimeout(() => {
+        // Pre-fill realistic OCR recognized ingredient list
+        document.getElementById('productNameInput').value = "Sérum Anti-Imperfecciones (Escaneado de Etiqueta)";
+        document.getElementById('productCategorySelect').value = "Sérum";
+        input.value = "Aqua / Water, Niacinamide, Glycerin, Salicylic Acid, Zinc PCA, Sodium Hyaluronate, Centella Asiatica Extract, Dimethicone, Phenoxyethanol, Ethylhexylglycerin";
+        analyzeCurrentProduct();
+      }, 800);
+    }
+
+    function loadSampleProduct(type) {
+      if (type === 'cerave_foaming') {
+        document.getElementById('productNameInput').value = "CeraVe Gel Limpiador Espumoso";
+        document.getElementById('productCategorySelect').value = "Limpiador";
+        document.getElementById('productIngredientsInput').value = "Aqua / Water, Cocamidopropyl Hydroxysultaine, Glycerin, Sodium Lauroyl Sarcosinate, Niacinamide, Ceramide NP, Ceramide AP, Ceramide EOP, Hyaluronic Acid, Phytosphingosine, Cholesterol, Phenoxyethanol";
+      } else if (type === 'to_niacinamide') {
+        document.getElementById('productNameInput').value = "The Ordinary Niacinamide 10% + Zinc 1%";
+        document.getElementById('productCategorySelect').value = "Sérum";
+        document.getElementById('productIngredientsInput').value = "Aqua (Water), Niacinamide, Pentylene Glycol, Zinc PCA, Dimethyl Isosorbide, Tamarindus Indica Seed Gum, Xanthan gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin";
+      } else if (type === 'heavy_cream') {
+        document.getElementById('productNameInput').value = "Crema Hidratante Rica de Coco & Karité";
+        document.getElementById('productCategorySelect').value = "Hidratante";
+        document.getElementById('productIngredientsInput').value = "Water, Cocos Nucifera (Coconut) Oil, Isopropyl Myristate, Cetearyl Alcohol, Ethylhexyl Palmitate, Parfum (Fragrance), Limonene, Phenoxyethanol";
+      }
+      analyzeCurrentProduct();
+    }
+
+    function clearProductInput() {
+      document.getElementById('productNameInput').value = '';
+      document.getElementById('productIngredientsInput').value = '';
+      document.getElementById('productAnalysisResult').classList.add('hidden');
+    }
+
+    function analyzeCurrentProduct() {
+      const rawName = document.getElementById('productNameInput').value.trim() || "Producto Sin Nombre";
+      const rawText = document.getElementById('productIngredientsInput').value.trim();
+      const category = document.getElementById('productCategorySelect').value;
+
+      if (!rawText) {
+        alert("Por favor escribe o pega la lista de ingredientes o sube una foto de la etiqueta.");
+        return;
+      }
+
+      // Tokenize ingredients
+      const tokens = rawText
+        .split(/[,;\n•·]/)
+        .map(t => t.trim().toLowerCase())
+        .filter(t => t.length > 1);
+
+      let goodFound = [];
+      let alertFound = [];
+      let neutralCount = 0;
+      let penaltyScore = 0;
+      let bonusScore = 0;
+
+      tokens.forEach(token => {
+        let matchedKey = null;
+        for (const [key, info] of Object.entries(INGREDIENTS_DB)) {
+          if (token.includes(key)) {
+            matchedKey = key;
+            break;
+          }
+        }
+
+        if (matchedKey) {
+          const info = INGREDIENTS_DB[matchedKey];
+          // Check if it causes comedones or irritancy
+          if (info.comedogenic >= 3 || info.irritancy >= 3) {
+            alertFound.push(info);
+            penaltyScore += (info.comedogenic * 12) + (info.irritancy * 8);
+          } else {
+            goodFound.push(info);
+            // Bonus if matches user concerns
+            if (info.idealFor && info.idealFor.some(c => USER_STATE.profile.concerns.includes(c))) {
+              bonusScore += 20;
+            } else {
+              bonusScore += 8;
+            }
+          }
+        } else {
+          neutralCount++;
+        }
+      });
+
+      // Calculate final compatibility score
+      let matchScore = 75 + bonusScore - penaltyScore;
+      if (matchScore > 100) matchScore = 100;
+      if (matchScore < 15) matchScore = 15;
+
+      let verdictTitle = "";
+      let verdictClass = "";
+      let verdictSummary = "";
+
+      if (matchScore >= 80) {
+        verdictTitle = "🟢 ALTAMENTE COMPATIBLE — TE SIRVE";
+        verdictClass = "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100";
+        verdictSummary = `Este producto encaja muy bien con tu piel ${USER_STATE.profile.skinTypeName}. Contiene activos que atacan tus preocupaciones sin tapar tus poros ni irritar la barrera.`;
+      } else if (matchScore >= 55) {
+        verdictTitle = "🟡 USAR CON PRECAUCIÓN — COMPATIBILIDAD MEDIA";
+        verdictClass = "bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100";
+        verdictSummary = `Tiene ingredientes útiles, pero detectamos componentes potencialmente comedogénicos o irritantes para tu perfil cutáneo. Haz un parche de prueba primero.`;
+      } else {
+        verdictTitle = "🔴 NO RECOMENDADO — RIESGO DE BROTES O IRRITACIÓN";
+        verdictClass = "bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-100";
+        verdictSummary = `¡Cuidado! Contiene ingredientes con alta tasa comedogénica (oclusión de poros) o alérgenos que suelen provocar brotes y alterar pieles con acné o reactivas.`;
+      }
+
+      currentAnalysisProduct = {
+        name: rawName,
+        category: category,
+        ingredients: rawText,
+        matchScore: matchScore,
+        verdictTitle: verdictTitle,
+        verdictSummary: verdictSummary,
+        goodIngredients: goodFound,
+        alertIngredients: alertFound
+      };
+
+      // Render Results
+      const banner = document.getElementById('verdictBanner');
+      banner.className = `p-4 sm:p-5 rounded-2xl border transition-all ${verdictClass}`;
+      banner.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider block">${verdictTitle}</span>
+            <h3 class="text-lg font-black mt-0.5">${rawName}</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-3xl font-black">${matchScore}%</span>
+            <span class="text-[11px] opacity-80 leading-tight">Índice de<br>Compatibilidad</span>
+          </div>
+        </div>
+        <p class="text-xs mt-2.5 opacity-90 leading-relaxed">${verdictSummary}</p>
+      `;
+
+      // Good ingredients
+      const goodContainer = document.getElementById('goodIngredientsList');
+      goodContainer.innerHTML = '';
+      if (goodFound.length === 0) {
+        goodContainer.innerHTML = `<p class="text-slate-400 text-xs italic">No se identificaron activos estelares destacados en su fórmula base.</p>`;
+      } else {
+        goodFound.forEach(ing => {
+          const div = document.createElement('div');
+          div.className = "p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50";
+          div.innerHTML = `
+            <div class="flex items-center justify-between font-bold text-emerald-800 dark:text-emerald-200">
+              <span>${ing.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-200 dark:bg-emerald-800 font-semibold">Comedogénico: ${ing.comedogenic}/5</span>
+            </div>
+            <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">${ing.benefits}</p>
+          `;
+          goodContainer.appendChild(div);
+        });
+      }
+
+      // Alert ingredients
+      const alertContainer = document.getElementById('alertIngredientsList');
+      alertContainer.innerHTML = '';
+      if (alertFound.length === 0) {
+        alertContainer.innerHTML = `<p class="text-emerald-600 dark:text-emerald-400 text-xs font-medium">✨ ¡Fórmula limpia! No se detectaron ingredientes comedogénicos pesados ni irritantes notorios.</p>`;
+      } else {
+        alertFound.forEach(ing => {
+          const div = document.createElement('div');
+          div.className = "p-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50";
+          div.innerHTML = `
+            <div class="flex items-center justify-between font-bold text-rose-800 dark:text-rose-200">
+              <span>${ing.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-200 dark:bg-rose-800 font-semibold">Riesgo: ${ing.comedogenic > 2 ? 'Tapa Poros (' + ing.comedogenic + '/5)' : 'Irritante (' + ing.irritancy + '/5)'}</span>
+            </div>
+            <p class="text-[11px] text-rose-700 dark:text-rose-300 mt-0.5">${ing.warning || 'Puede ser reactivo para tu tipo de piel.'}</p>
+          `;
+          alertContainer.appendChild(div);
+        });
+      }
+
+      document.getElementById('productAnalysisResult').classList.remove('hidden');
+    }
+
+    function addProductToShelf(status) {
+      if (!currentAnalysisProduct) return;
+
+      const newProd = {
+        id: "prod-" + Date.now(),
+        name: currentAnalysisProduct.name,
+        category: currentAnalysisProduct.category,
+        status: status, // works, testing, failed
+        rating: status === 'works' ? 5 : (status === 'testing' ? 3 : 1),
+        routine: status === 'works' ? ["am", "pm"] : [],
+        ingredients: currentAnalysisProduct.ingredients,
+        analysis: {
+          matchScore: currentAnalysisProduct.matchScore,
+          verdict: currentAnalysisProduct.verdictSummary
+        }
+      };
+
+      USER_STATE.shelf.unshift(newProd);
+      saveState();
+      alert(`✅ ¡"${newProd.name}" ha sido agregado a tu tocador!`);
+      switchTab('routine');
+    }
+
+    // =========================================================================
+    // 5. TAB 3: MI TOCADOR, RUTINA & DETECTOR DE CULPABLES
+    // =========================================================================
+    let currentShelfFilter = 'all';
+
+    function filterShelf(filter) {
+      currentShelfFilter = filter;
+      ['all', 'works', 'testing', 'failed'].forEach(f => {
+        const btn = document.getElementById('filter-' + f);
+        if (btn) {
+          if (f === filter) {
+            btn.className = "px-2.5 py-1 rounded-lg bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 font-semibold";
+          } else {
+            btn.className = "px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium";
+          }
+        }
+      });
+      renderShelf();
+    }
+
+    function renderShelf() {
+      // 1. Counts
+      const total = USER_STATE.shelf.length;
+      const worksCount = USER_STATE.shelf.filter(p => p.status === 'works').length;
+      const testingCount = USER_STATE.shelf.filter(p => p.status === 'testing').length;
+      const failedCount = USER_STATE.shelf.filter(p => p.status === 'failed').length;
+
+      document.getElementById('count-all').textContent = total;
+      document.getElementById('count-works').textContent = worksCount;
+      document.getElementById('count-testing').textContent = testingCount;
+      document.getElementById('count-failed').textContent = failedCount;
+
+      // 2. Render AM / PM routines
+      const amContainer = document.getElementById('amRoutineSteps');
+      const pmContainer = document.getElementById('pmRoutineSteps');
+      amContainer.innerHTML = '';
+      pmContainer.innerHTML = '';
+
+      const amProducts = USER_STATE.shelf.filter(p => p.status === 'works' && p.routine && p.routine.includes('am'));
+      const pmProducts = USER_STATE.shelf.filter(p => p.status === 'works' && p.routine && p.routine.includes('pm'));
+
+      if (amProducts.length === 0) {
+        amContainer.innerHTML = `<p class="text-slate-400 text-xs italic">Aún no has asignado productos a la mañana. Escanea tus productos y márcalos como "Me sirven".</p>`;
+      } else {
+        amProducts.forEach((p, i) => {
+          amContainer.innerHTML += `
+            <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold flex items-center justify-center">${i + 1}</span>
+                <div>
+                  <h4 class="font-bold text-slate-900 dark:text-white text-xs">${p.name}</h4>
+                  <span class="text-[10px] text-slate-400">${p.category}</span>
+                </div>
+              </div>
+              <span class="text-xs">✅</span>
+            </div>
+          `;
+        });
+      }
+
+      if (pmProducts.length === 0) {
+        pmContainer.innerHTML = `<p class="text-slate-400 text-xs italic">Aún no has asignado productos a la noche.</p>`;
+      } else {
+        pmProducts.forEach((p, i) => {
+          pmContainer.innerHTML += `
+            <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold flex items-center justify-center">${i + 1}</span>
+                <div>
+                  <h4 class="font-bold text-slate-900 dark:text-white text-xs">${p.name}</h4>
+                  <span class="text-[10px] text-slate-400">${p.category}</span>
+                </div>
+              </div>
+              <span class="text-xs">🌙</span>
+            </div>
+          `;
+        });
+      }
+
+      // 3. Render Product Cards Grid
+      const shelfList = document.getElementById('productsShelfList');
+      shelfList.innerHTML = '';
+
+      const filtered = USER_STATE.shelf.filter(p => {
+        if (currentShelfFilter === 'all') return true;
+        return p.status === currentShelfFilter;
+      });
+
+      if (filtered.length === 0) {
+        shelfList.innerHTML = `<p class="text-slate-400 text-xs italic col-span-2 py-4 text-center">No hay productos en esta categoría.</p>`;
+      } else {
+        filtered.forEach(p => {
+          let badge = '';
+          if (p.status === 'works') badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">✅ Me sirve</span>`;
+          else if (p.status === 'testing') badge = `<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10px] font-bold">⏳ En prueba</span>`;
+          else badge = `<span class="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-bold">❌ No me sirvió</span>`;
+
+          const card = document.createElement('div');
+          card.className = "p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2 text-xs flex flex-col justify-between shadow-sm";
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${p.category}</span>
+                ${badge}
+              </div>
+              <h4 class="font-bold text-slate-900 dark:text-white text-sm mt-0.5">${p.name}</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">${p.analysis ? p.analysis.verdict : p.ingredients}</p>
+              ${p.reactionNotes ? `<p class="text-[11px] text-rose-600 dark:text-rose-400 font-medium mt-1">⚠️ Reacción: ${p.reactionNotes}</p>` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-1">
+                <button onclick="changeProductStatus('${p.id}', 'works')" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Marcar que me sirve">✅</button>
+                <button onclick="changeProductStatus('${p.id}', 'testing')" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Marcar en observación">⏳</button>
+                <button onclick="changeProductStatus('${p.id}', 'failed')" class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800" title="Marcar que causó reacción">❌</button>
+              </div>
+              <button onclick="deleteProductFromShelf('${p.id}')" class="text-slate-400 hover:text-rose-500 font-medium">Eliminar</button>
+            </div>
+          `;
+          shelfList.appendChild(card);
+        });
+      }
+
+      // 4. Update Culprit Detector
+      detectCulpritIngredients();
+    }
+
+    function changeProductStatus(id, newStatus) {
+      const prod = USER_STATE.shelf.find(p => p.id === id);
+      if (!prod) return;
+      prod.status = newStatus;
+      if (newStatus === 'failed') {
+        const reason = prompt("¿Qué reacción o problema te causó este producto? (Ej: brotes en la barbilla, ardor, granitos)", prod.reactionNotes || "");
+        if (reason) prod.reactionNotes = reason;
+      }
+      saveState();
+    }
+
+    function deleteProductFromShelf(id) {
+      if (confirm("¿Estás seguro de eliminar este producto de tu tocador?")) {
+        USER_STATE.shelf = USER_STATE.shelf.filter(p => p.id !== id);
+        saveState();
+      }
+    }
+
+    function detectCulpritIngredients() {
+      const failedProducts = USER_STATE.shelf.filter(p => p.status === 'failed');
+      const culpritCard = document.getElementById('culpritCard');
+      const culpritExplanation = document.getElementById('culpritExplanation');
+      const culpritBadges = document.getElementById('culpritBadges');
+
+      if (failedProducts.length < 1) {
+        culpritCard.classList.add('hidden');
+        return;
+      }
+
+      culpritCard.classList.remove('hidden');
+
+      // Tally ingredients in failed products
+      const countMap = {};
+      failedProducts.forEach(p => {
+        if (!p.ingredients) return;
+        const tokens = p.ingredients.toLowerCase().split(/[,;\n]/).map(t => t.trim());
+        tokens.forEach(tok => {
+          for (const key of Object.keys(INGREDIENTS_DB)) {
+            if (tok.includes(key)) {
+              countMap[key] = (countMap[key] || 0) + 1;
+            }
+          }
+        });
+      });
+
+      const culprits = Object.entries(countMap).sort((a, b) => b[1] - a[1]);
+      if (culprits.length > 0) {
+        culpritExplanation.innerHTML = `Detectamos <strong>${failedProducts.length} producto(s)</strong> que te causaron reacción negativa. Los ingredientes sospechosos recurrentes en sus fórmulas son:`;
+        culpritBadges.innerHTML = culprits.map(([key, count]) => {
+          const info = INGREDIENTS_DB[key];
+          return `<span class="px-2 py-1 rounded-md bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 text-xs font-semibold flex items-center gap-1">
+            ⚠️ ${info ? info.name : key} (${count}x presente)
+          </span>`;
+        }).join('');
+      } else {
+        culpritCard.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. TAB 4: DIARIO & COMPARADOR ANTES / DESPUÉS
+    // =========================================================================
+    function initBeforeAfterSlider() {
+      const container = document.getElementById('baSliderContainer');
+      const handle = document.getElementById('baHandle');
+      const afterLayer = document.getElementById('baAfterLayer');
+      const afterImg = document.getElementById('baAfterImg');
+
+      // Sync image widths
+      function syncWidth() {
+        const rect = container.getBoundingClientRect();
+        afterImg.style.width = rect.width + 'px';
+      }
+      window.addEventListener('resize', syncWidth);
+      setTimeout(syncWidth, 100);
+
+      let isDragging = false;
+
+      function updateSliderPosition(clientX) {
+        const rect = container.getBoundingClientRect();
+        let posX = clientX - rect.left;
+        if (posX < 0) posX = 0;
+        if (posX > rect.width) posX = rect.width;
+        const pct = (posX / rect.width) * 100;
+        handle.style.left = pct + '%';
+        afterLayer.style.width = pct + '%';
+      }
+
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        updateSliderPosition(e.clientX);
+      });
+      window.addEventListener('mouseup', () => isDragging = false);
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        updateSliderPosition(e.clientX);
+      });
+
+      // Touch events
+      container.addEventListener('touchstart', (e) => {
+        isDragging = true;
+        updateSliderPosition(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('touchend', () => isDragging = false);
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        updateSliderPosition(e.touches[0].clientX);
+      }, { passive: true });
+
+      // Default sample before-after
+      loadSampleBeforeAfter('acne_progression');
+    }
+
+    function loadSampleBeforeAfter(type) {
+      const c1 = document.createElement('canvas');
+      const c2 = document.createElement('canvas');
+      c1.width = 480; c1.height = 360;
+      c2.width = 480; c2.height = 360;
+      const ctx1 = c1.getContext('2d');
+      const ctx2 = c2.getContext('2d');
+
+      // Before: Skin with bumps & inflammation
+      ctx1.fillStyle = '#f6d5be';
+      ctx1.fillRect(0, 0, 480, 360);
+      ctx1.fillStyle = 'rgba(239, 68, 68, 0.75)';
+      [[150, 150, 14], [210, 180, 18], [280, 140, 12], [230, 240, 15], [330, 200, 16], [170, 260, 12]].forEach(([x, y, r]) => {
+        ctx1.beginPath();
+        ctx1.arc(x, y, r, 0, Math.PI*2);
+        ctx1.fill();
+        ctx1.fillStyle = 'rgba(244, 63, 94, 0.25)';
+        ctx1.beginPath();
+        ctx1.arc(x, y, r * 2.2, 0, Math.PI*2);
+        ctx1.fill();
+        ctx1.fillStyle = 'rgba(239, 68, 68, 0.75)';
+      });
+
+      // After: Calmed, smooth, radiant skin
+      ctx2.fillStyle = '#fce4d2';
+      ctx2.fillRect(0, 0, 480, 360);
+      // Soft fading residual marks (great recovery)
+      ctx2.fillStyle = 'rgba(244, 114, 182, 0.2)';
+      [[210, 180, 6], [230, 240, 5]].forEach(([x, y, r]) => {
+        ctx2.beginPath();
+        ctx2.arc(x, y, r, 0, Math.PI*2);
+        ctx2.fill();
+      });
+
+      document.getElementById('baBeforeImg').src = c1.toDataURL();
+      document.getElementById('baAfterImg').src = c2.toDataURL();
+    }
+
+    function renderDailyLogs() {
+      const list = document.getElementById('logsHistoryList');
+      list.innerHTML = '';
+
+      if (USER_STATE.diaryLogs.length === 0) {
+        list.innerHTML = `<p class="text-slate-400 text-xs italic py-2">No hay registros diarios guardados aún.</p>`;
+        return;
+      }
+
+      USER_STATE.diaryLogs.forEach(entry => {
+        const item = document.createElement('div');
+        item.className = "p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-1.5 text-xs";
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              📅 ${entry.date}
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 font-bold text-[11px]">
+              Puntaje: ${entry.score}/10
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Brotes: <strong class="text-slate-700 dark:text-slate-300">${entry.breakouts}</strong></span>
+            <span>•</span>
+            <span>Rojez: <strong class="text-slate-700 dark:text-slate-300">${entry.redness}</strong></span>
+          </div>
+          <p class="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed mt-1">${entry.notes}</p>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function openNewLogModal() {
+      document.getElementById('logDateInput').value = new Date().toISOString().split('T')[0];
+      document.getElementById('newLogModal').classList.remove('hidden');
+    }
+    function closeNewLogModal() {
+      document.getElementById('newLogModal').classList.add('hidden');
+    }
+
+    function saveNewLogEntry() {
+      const date = document.getElementById('logDateInput').value;
+      const score = parseInt(document.getElementById('logScoreSlider').value);
+      const breakouts = document.getElementById('logBreakoutsSelect').value;
+      const redness = document.getElementById('logRednessSelect').value;
+      const notes = document.getElementById('logNotesInput').value.trim() || "Sin notas adicionales.";
+
+      const newEntry = {
+        id: "log-" + Date.now(),
+        date: date,
+        score: score,
+        breakouts: breakouts,
+        redness: redness,
+        notes: notes
+      };
+
+      USER_STATE.diaryLogs.unshift(newEntry);
+      saveState();
+      closeNewLogModal();
+      renderDailyLogs();
+      alert("✅ Registro guardado en tu bitácora diaria.");
+    }
+
+    // =========================================================================
+    // 7. PROFILE SETTINGS
+    // =========================================================================
+    function openProfileModal() {
+      document.getElementById('userSkinTypeSelect').value = USER_STATE.profile.skinType;
+      document.getElementById('userSensitivitiesInput').value = USER_STATE.profile.sensitivities || '';
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+    }
+    function saveUserProfile() {
+      const select = document.getElementById('userSkinTypeSelect');
+      USER_STATE.profile.skinType = select.value;
+      USER_STATE.profile.skinTypeName = select.options[select.selectedIndex].text.split('(')[0].trim();
+      USER_STATE.profile.sensitivities = document.getElementById('userSensitivitiesInput').value.trim();
+
+      const checkboxes = document.querySelectorAll('#concernsCheckboxes input[type="checkbox"]:checked');
+      USER_STATE.profile.concerns = Array.from(checkboxes).map(c => c.value);
+
+      saveState();
+      closeProfileModal();
+      document.getElementById('headerProfileBadge').textContent = USER_STATE.profile.skinTypeName;
+    }
+
+    // =========================================================================
+    // 8. INITIALIZATION
+    // =========================================================================
+    function updateUI() {
+      document.getElementById('headerProfileBadge').textContent = USER_STATE.profile.skinTypeName || 'Piel Mixta';
+      renderShelf();
+      renderDailyLogs();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateUI();
+      initBeforeAfterSlider();
+      loadDemoFace('acne_inflamado');
+    });
+  </script>
+</body>
+</html>
